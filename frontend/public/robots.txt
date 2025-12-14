@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sites-odonto-demo1.digitalizar.space/sitemap.xml

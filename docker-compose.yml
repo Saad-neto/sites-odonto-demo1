@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: sites-odonto-demo1-frontend:latest
+    networks:
+      - network_public
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.sites-odonto-demo1.rule=Host(`sites-odonto-demo1.digitalizar.space`)"
+        - "traefik.http.routers.sites-odonto-demo1.entrypoints=websecure"
+        - "traefik.http.routers.sites-odonto-demo1.tls=true"
+        - "traefik.http.routers.sites-odonto-demo1.tls.certresolver=letsencrypt"
+        - "traefik.http.services.sites-odonto-demo1.loadbalancer.server.port=80"
+        # HTTP to HTTPS redirect
+        - "traefik.http.routers.sites-odonto-demo1-http.rule=Host(`sites-odonto-demo1.digitalizar.space`)"
+        - "traefik.http.routers.sites-odonto-demo1-http.entrypoints=web"
+        - "traefik.http.routers.sites-odonto-demo1-http.middlewares=redirect-to-https@docker"
+        - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
+        - "traefik.http.middlewares.redirect-to-https.redirectscheme.permanent=true"
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  network_public:
+    external: true
